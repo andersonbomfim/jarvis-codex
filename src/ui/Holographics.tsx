@@ -1,10 +1,10 @@
 import { memo, useEffect, useRef } from 'react'
-import { WaveRing } from './WaveRing'
+import type { WaveRing } from './WaveRing'
 import { useStore } from '../store'
 import { voiceSignal } from './wave-ring'
 
-export function CoreSignature(props: Parameters<typeof WaveRing>[0]) {
-  return <foreignObject x="0" y="0" width="128" height="128"><WaveRing {...props}/></foreignObject>
+export function CoreSignature(_props: Parameters<typeof WaveRing>[0]) {
+  return <foreignObject x="0" y="0" width="128" height="128"><img src="/jarvis-icon-256.png?v=6" alt="" width="128" height="128"/></foreignObject>
 }
 
 export function JarvisMark({ className = '', paused = false }: { className?: string; paused?: boolean }) {

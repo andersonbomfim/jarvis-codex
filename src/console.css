@@ -151,8 +151,8 @@ body::after { z-index: 3; background: radial-gradient(ellipse at center, transpa
 .signal-user .reactor-arc, .signal-jarvis .reactor-arc { animation-duration: 6s; }
 .signal-user .reactor-wave, .signal-jarvis .reactor-wave { filter: drop-shadow(0 0 5px currentColor); }
 .voice-monitor { margin-top: 12px; font: 8px/1.6 'JetBrains Mono', monospace; }
-.microphone-meter { height: 5px; background: #ffab5220; overflow: hidden; }
-.microphone-meter i { display: block; height: 100%; background: #ffab52; box-shadow: 0 0 9px #ffab52; transition: width .08s; }
+.microphone-meter { height: 5px; background: #4b8dff20; overflow: hidden; }
+.microphone-meter i { display: block; height: 100%; background: #4b8dff; box-shadow: 0 0 9px #4b8dff; transition: width .08s; }
 .microphone-signal { color: #ffbc77; margin-top: 5px; font-size: 7px; }
 .microphone-choice { display: block; color: #7195a2; margin-top: 10px; }
 .microphone-choice select { display: block; width: 100%; color: #c0dde6; background: #07131b; border: 1px solid #335565; padding: 5px 3px; font: 9px 'Chakra Petch', sans-serif; }
@@ -162,7 +162,7 @@ body::after { z-index: 3; background: radial-gradient(ellipse at center, transpa
 .heard-preview { max-height: 60px; overflow-y: auto; color: #d5e6eb; margin: 10px 0; pointer-events: auto; }
 .heard-preview b { display: block; color: #7195a2; font-size: 7px; font-weight: 400; }
 .voice-legend { display: flex; gap: 12px; font-size: 7px; }
-.voice-legend span:first-child { color: #ffab52; }.voice-legend span:last-child { color: #ff453a; }
+.voice-legend span:first-child { color: #4b8dff; }.voice-legend span:last-child { color: #ff8a2a; }
 .speaker-controls { margin-top: 10px; font: 8px 'JetBrains Mono', monospace; color: #7195a2; }
 .speaker-controls select { display: block; width: 100%; margin-top: 4px; background: #07131b; color: #c0dde6; border: 1px solid #335565; padding: 4px; font: 9px 'Chakra Petch', sans-serif; }
 .speaker-controls button { width: 100%; margin-top: 8px; padding: 8px; border: 1px solid #498b9b; color: #a8e7f3; background: #0a2632; font: inherit; }
@@ -173,3 +173,41 @@ body::after { z-index: 3; background: radial-gradient(ellipse at center, transpa
 
 /* Motion is explicitly enabled for this Jarvis; the header control pauses it. */
 .motion-paused .reactor-outer, .motion-paused .reactor-arc, .motion-paused .reactor-reverse, .motion-paused .reactor-scan, .motion-paused .reactor-breath { animation-play-state: paused !important; }
+
+/* ── Clean orb stage (2026-10-31) ─────────────────────────────────────────── */
+.orb-shell { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 1; }
+.orb-canvas { width: min(86vmin, 900px); height: min(86vmin, 900px); display: block; }
+.orb-caption { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: grid; gap: 8px; justify-items: center; text-align: center; }
+.orb-caption b { font: 500 clamp(20px, 3.2vmin, 34px)/1 var(--display, inherit); letter-spacing: .5em; padding-left: .5em; color: #e8f0fa; text-shadow: 0 0 22px rgba(160, 190, 230, .45); }
+.orb-caption span { font-size: clamp(10px, 1.4vmin, 13px); letter-spacing: .28em; color: #8fa6bd; opacity: .85; }
+.orb-shell.signal-user .orb-caption span { color: #7ab6ff; }
+.orb-shell.signal-jarvis .orb-caption span { color: #ffb347; }
+.holo-grid { display: none !important; }
+.holo-deck { display: none !important; }
+.core-activate { top: 60% !important; }
+.jarvis-console:not(.is-working) .mission-state { display: none; }
+.jarvis-console.is-working .mission-state { top: 68% !important; }
+.orb-shell { transform: translateY(-5%); }
+.orb-canvas { width: min(74vmin, 820px); height: min(74vmin, 820px); }
+
+/* ── Menu lateral: tudo que não é a orbe mora aqui ───────────────────────── */
+.console-header, .dock-meta, .console-bottomline, .reactor-shell { display: none !important; }
+.menu-fab { position: absolute; z-index: 30; top: 22px; left: 24px; width: 44px; height: 44px; display: flex; gap: 5px; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; cursor: pointer; pointer-events: auto; }
+.menu-fab i { width: 5px; height: 5px; border-radius: 50%; background: #e8f0fa; opacity: .75; transition: opacity .2s, transform .2s; }
+.menu-fab:hover i { opacity: 1; transform: scale(1.25); }
+.menu-group { border-top: 1px solid #ffffff12; padding-top: 16px; margin-top: auto; }
+.orb-shell.signal-idle .orb-caption span { color: #9fb0c6; }
+.orb-caption b { text-shadow: 0 0 26px rgba(255,255,255,.25); }
+
+/* ── Tela da referência: fundo preto, a orbe e o "…". Nada mais. ─────────── */
+.jarvis-console { background: #000 !important; }
+.orb-shell { position: absolute; inset: 0; transform: none; display: block; }
+.orb-stage { position: absolute; inset: 0; }
+.orb-canvas, .orb-caption { display: none !important; }
+.core-activate, .mission-state, .conversation-stream, .console-notice { display: none !important; }
+.command-dock { opacity: 0; transform: translateY(14px); transition: opacity .22s, transform .22s; pointer-events: none !important; }
+.jarvis-console.is-writing .command-dock { opacity: 1; transform: none; pointer-events: auto !important; }
+.jarvis-console.is-writing .dock-meta { display: none !important; }
+.jarvis-console { background: #04070e !important; }
+.orb-shell { position: absolute; inset: 0; transform: none; }
+.orb-stage { position: absolute; inset: 0; }

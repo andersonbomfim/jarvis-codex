@@ -30,7 +30,7 @@ export function Boot() {
   const stage = Math.min(2,Math.floor(elapsed/800))
   return <div className="boot boot-assembly" role="status" aria-label="Inicialização holográfica do Jarvis">
     <div className="assembly-grid"/>
-    <header className="assembly-header"><span>J.A.R.V.I.S.</span><span>PERSONAL INTELLIGENCE / USUÁRIO</span></header>
+    <header className="assembly-header"><span>J.A.R.V.I.S.</span><span>PERSONAL INTELLIGENCE / ANDERSON</span></header>
     <div className="assembly-center">
       <svg className="assembly-instrument" viewBox="-240 -240 480 480" fill="none" aria-hidden="true">
         <g className="assembly-ring ring-one"><circle r="215" strokeDasharray="150 35 8 35"/><circle r="202" strokeDasharray="1 8"/></g>

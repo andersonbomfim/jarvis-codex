@@ -1,7 +1,7 @@
 import { BRIDGE_HTTP_URL, SPEECH_LANG } from '../config'
 import { getMic } from './audio'
 import { speakingNow, speakingSince, audioPlaying } from './tts'
-import { startVad, type Vad } from './vad'
+import { startVad, speechActivity, vadTrace, type Vad } from './vad'
 import { caps } from './capabilities'
 
 /**
@@ -83,10 +83,51 @@ const NATIVE_WAKE =
 
 const WAKE = new RegExp(`${NATIVE_WAKE.source}|\\b(?:javis|javes|já\\s+vis|já\\s+vi)\\b`, 'i')
 
+/**
+ * A speech model that has never been taught the name will hear a Portuguese
+ * speaker's "Jarvis" as Garvis, Jarvi, Charvis, Já-vis, Gervais… Exact-match
+ * alone made some of those silently fail. A word near the start of the phrase
+ * that is within two edits of the name — and starts like it — is the name.
+ */
+const fold = (w: string) => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '')
+function editDistance(a: string, b: string) {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]; row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const keep = row[j]
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = keep
+    }
+  }
+  return row[b.length]
+}
+/** Closest approach to "jarvis" among the first words, and where it ends in the text. */
+function nameMatch(text: string): { distance: number; end: number } {
+  const words = [...text.matchAll(/\S+/g)].slice(0, 4)
+  let best = { distance: 9, end: -1 }
+  for (let i = 0; i < words.length; i++) {
+    for (const span of [1, 2]) {
+      if (i + span > words.length) continue
+      const joined = words.slice(i, i + span).map(w => fold(w[0])).join('')
+      if (joined.length < 4 || joined.length > 9 || !/^(j|g|h|ch|x|y|dj|dg)/.test(joined) || !/v|b/.test(joined)) continue
+      const d = editDistance(joined, 'jarvis') - (joined.length >= 6 && /^[jg].*s$/.test(joined) ? 1 : 0)
+      const last = words[i + span - 1]
+      if (d < best.distance) best = { distance: d, end: last.index! + last[0].length }
+    }
+  }
+  return best
+}
+const isWake = (text: string) => WAKE.test(text) || nameMatch(text).distance <= 2
+
 /** Everything after the wake phrase, which is usually the actual command. */
 function afterWake(text: string): string {
   const m = WAKE.exec(text)
-  if (!m) return ''
+  if (!m) {
+    const f = nameMatch(text)
+    if (f.distance > 2) return ''
+    return text.slice(f.end).replace(/^[\s,.:;!?-]+/, '').trim()
+  }
   return text
     .slice(m.index + m[0].length)
     .replace(/^[\s,.:;!?-]+/, '')
@@ -325,7 +366,7 @@ function isEcho(heard: string, spoken: string): boolean {
 function transcriptRoute(text: string, capturedMode: VoiceMode, overlappedPlayback: boolean, capturedSpeech: string, currentMode: VoiceMode, currentSpeech: string) {
   if (capturedMode === 'deaf' || currentMode === 'deaf') return 'inactive'
   if (isEcho(text, `${capturedSpeech} ${currentSpeech}`)) return 'echo'
-  if (overlappedPlayback && !WAKE.test(text)) return 'playback-without-wake'
+  if (overlappedPlayback && !isWake(text)) return 'playback-without-wake'
   return capturedMode === 'wake' || currentMode === 'wake' || overlappedPlayback ? 'wake' : 'command'
 }
 
@@ -376,6 +417,8 @@ const voiceDiagnostics = {
   restarts: 0,
   /** Milliseconds the last transcription round-trip took. */
   idleMs: 0,
+  /** Edit distance to the name for the last phrases that did not wake him (no text kept). */
+  nearMiss: [] as number[],
 }
 
 // Keep the same counters while Vite replaces callbacks during maintenance.
@@ -392,10 +435,12 @@ function drop(why: string) {
 /** Operational counters only; never expose the spoken transcript in health. */
 export function recognitionStatus() {
   const dropped = diag.dropped
+  const vad = speechActivity()
   return { segments: diag.sessions, transcribing: diag.transcribing, heardAt: diag.heardAt,
+    detectorFrames: vad.frames, detectorFrameAt: vad.frameAt, detectorProbability: vad.probability, detectorLevel: vad.level, speechActive: vad.speaking,
     wakes: diag.wakes, accepted: diag.accepted, mode: diag.mode, sttError: diag.lastError.slice(0, 120),
-    droppedReason: dropped.startsWith('heard "') ? 'wake-word-not-recognized' : dropped,
-    sttMs: diag.idleMs, completedSegments: diag.completedSegments, lastSegmentBytes: diag.lastSegmentBytes }
+    droppedReason: (dropped.startsWith('heard "') ? 'wake-word-not-recognized' : dropped || 'ok').slice(0, 52) + ' | ' + vadTrace(),
+    nearMiss: (diag.nearMiss ?? []).join(','), sttMs: diag.idleMs, completedSegments: diag.completedSegments, lastSegmentBytes: diag.lastSegmentBytes }
 }
 
 if (typeof window !== 'undefined') {
@@ -525,9 +570,10 @@ async function startElevenVoice(h: VoiceHandlers): Promise<Voice> {
 
       diag.heard = said
       diag.heardAt = Date.now()
+      if (route === 'wake' && !isWake(said)) { diag.nearMiss = [...diag.nearMiss.slice(-7), nameMatch(said).distance] }
 
       if (route === 'wake') {
-        if (WAKE.test(said) && Date.now() - lastWake > WAKE_DEBOUNCE) {
+        if (isWake(said) && Date.now() - lastWake > WAKE_DEBOUNCE) {
           lastWake = Date.now()
           diag.wakes++
           diag.dropped = ''
@@ -732,7 +778,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
     diag.heardAt = Date.now()
     if (mode === 'wake') {
       assemble.cancel()
-      if (WAKE.test(text) && Date.now() - lastWake > WAKE_DEBOUNCE) {
+      if (isWake(text) && Date.now() - lastWake > WAKE_DEBOUNCE) {
         lastWake = Date.now()
         diag.wakes++
         diag.dropped = ''
@@ -783,7 +829,7 @@ function startBrowserVoice(h: VoiceHandlers): Voice {
     if (mode === 'wake') {
       h.onPartial(heard)
       settled += fresh
-      if (WAKE.test(heard) && Date.now() - lastWake > WAKE_DEBOUNCE) {
+      if (isWake(heard) && Date.now() - lastWake > WAKE_DEBOUNCE) {
         lastWake = Date.now()
         diag.wakes++
         const trailing = afterWake(heard)

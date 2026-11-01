@@ -3,6 +3,7 @@ import './index.css'
 import './console.css'
 import './cinematic.css'
 import './assembly.css'
+import './menu.css'
 import App from './App.tsx'
 
 // Deliberately no StrictMode: its double-invoked effects would open the

@@ -1,14 +1,14 @@
 /** Shared geometry for the live emblem and its app icons, in a 128 × 128 frame. */
 export const WAVE_STRANDS = 58
 export const WAVE_SAMPLES = 160
-export const VOICE_COLORS = { idle: '#54d2e7', user: '#ffab52', jarvis: '#ff453a' } as const
+export const VOICE_COLORS = { idle: '#8fa6bd', user: '#4b8dff', jarvis: '#ff8a2a' } as const
 export function voiceSignal(phase: string, playing: boolean, input: number): 'idle' | 'user' | 'jarvis' {
   return playing || phase === 'speaking' ? 'jarvis' : input > .08 ? 'user' : 'idle'
 }
 export const WAVE_PALETTES = {
-  idle: ['#39f6ef', '#00c7fb', '#6770ff', '#733cdd'],
-  user: ['#ffe8b8', '#ffc06a', '#ff913c', '#dc5d32'],
-  jarvis: ['#ffd4cc', '#ff6a59', '#ff302e', '#c51035'],
+  idle: ['#c9d6e4', '#8fa6bd', '#5d7390', '#3b4d66'],
+  user: ['#d6eaff', '#7ab6ff', '#3d82ff', '#1f46d6'],
+  jarvis: ['#ffe6bd', '#ffb347', '#ff7a1a', '#d9480b'],
 } as const
 
 /** Follow syllables quickly, then settle between phrases; independent of frame rate. */

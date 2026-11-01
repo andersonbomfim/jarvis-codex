@@ -16,6 +16,8 @@
  */
 
 import { WebSocketServer } from 'ws'
+import { randomUUID } from 'node:crypto'
+import { appThreadsServer, appThreadRelay } from './app-threads.mjs'
 import { query } from './codex-query.mjs'
 import { publicProfile, personalContext, userProfileServer } from './user-profile.mjs'
 import { closeCodex } from './codex-client.mjs'
@@ -38,6 +40,9 @@ import { politicalNewsRoute } from './political-news.mjs'
 import { localSpeechAvailable, localTranscribe, warmLocalSpeech, localSpeechDiagnostics } from './local-speech.mjs'
 warmLocalSpeech()
 process.on('exit', closeCodex)
+const threadRelayTimer=setInterval(()=>void appThreadRelay.retryPending().catch(error=>console.error('[thread-relay]',error.message)),10000)
+threadRelayTimer.unref()
+process.on('exit',()=>{clearInterval(threadRelayTimer);void appThreadRelay.client.close()})
 const stopBackups = startBackups()
 process.on('exit', stopBackups)
 import { displayServer } from './panels.mjs'
@@ -949,6 +954,7 @@ wss.on('connection', (socket) => {
   let deliver = null
   let closed = false
   const inbox = []
+  let forwardingRequest = null
   let contextRestored = false
 
   async function* userMessages() {
@@ -959,6 +965,7 @@ wss.on('connection', (socket) => {
           deliver = resolve
         }))
       if (closed || request == null) return
+      forwardingRequest = request.authorization
       yield {
         type: 'user',
         message: { role: 'user', content: typeof request === 'string' ? request : request.text },
@@ -1106,6 +1113,7 @@ wss.on('connection', (socket) => {
         projects: projectsServer({onUpdate:()=>backupJarvis()}),
         discovery: discoveryServer(),
         knowledge: knowledgeServer(),
+        app_threads: appThreadsServer(()=>forwardingRequest),
         ...(reviewer ? {user_review:reviewer} : {}),
         jarvis: displayServer(
           (panel) => send({ type: 'panel', panel }),
@@ -1319,6 +1327,8 @@ wss.on('connection', (socket) => {
         ready: s.ready === true, recognizerLive: s.recognizerLive === true,
         context: String(s.context ?? '').slice(0, 30), label: String(s.label ?? '').slice(0, 180),
         level: Math.max(0, Math.min(1, Number(s.level) || 0)),
+        detectorFrames: Math.max(0, Number(s.detectorFrames) || 0), detectorFrameAt: Math.max(0, Number(s.detectorFrameAt) || 0),
+        detectorProbability: Math.max(0, Math.min(1, Number(s.detectorProbability) || 0)), detectorLevel: Math.max(0, Number(s.detectorLevel) || 0), speechActive: s.speechActive === true,
         segments: Math.max(0, Number(s.segments) || 0), transcribing: s.transcribing === true,
         heardAt: Math.max(0, Number(s.heardAt) || 0), wakes: Math.max(0, Number(s.wakes) || 0),
         accepted: Math.max(0, Number(s.accepted) || 0), mode: String(s.mode ?? '').slice(0, 20),
@@ -1358,7 +1368,7 @@ wss.on('connection', (socket) => {
         if (context) text = `[Histórico local da conversa, fornecido apenas como contexto; confirme estados externos com ferramentas.]\n${context}\n[Fim do histórico]\n\nPedido atual: ${text}`
       }
       contextRestored = true
-      const request = { text, effort: ['low', 'medium', 'high'].includes(msg.effort) ? msg.effort : EFFORT }
+      const request = { text, effort: ['low', 'medium', 'high'].includes(msg.effort) ? msg.effort : EFFORT, authorization:{id:typeof msg.id==='string'?msg.id:randomUUID(),text:typeof msg.originalRequest==='string'?msg.originalRequest:msg.text,forwarded:msg.forwarded===true} }
       const id = typeof msg.id === 'string' ? msg.id : null
       void settling.then(() => {
         answering = id

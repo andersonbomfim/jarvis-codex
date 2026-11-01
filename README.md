@@ -31,6 +31,16 @@ O aplicativo abre em uma janela Windows própria, usando Microsoft WebView2. Fec
 
 Windows 10/11 de 64 bits e .NET Framework 4.8 são a base desta versão. O instalador prepara Node, Codex e WebView2; o reconhecimento local opcional prepara Python e Parakeet multilíngue. Ele não reinicia, hiberna ou altera a BIOS. A versão 0.1.4 ainda não possui assinatura digital de distribuição. Confira `SHA256SUMS.txt` no Release.
 
+## Atualização do código: 0.1.5
+
+- Nova esfera de filamentos em 3D, animada na GPU e reativa à voz; menu e campo de conversa reorganizados.
+- Entrada de microfone com processamento de blocos, nível adaptado ao ruído ambiente e verificação neural Silero antes da transcrição. Os arquivos necessários são preparados localmente durante a compilação.
+- Recuperação de pedidos recebidos no Telegram após reiniciar o serviço, sem repetir automaticamente operações cujo aceite seja incerto.
+- Encaminhamento de pedidos explicitamente autorizados a conversas existentes do Codex, quando o canal oficial do aplicativo estiver disponível. Aceite na fila e conclusão são estados distintos.
+- Correção do fim da reprodução: um evento de pausa no encerramento natural do áudio não deve produzir uma falsa mensagem de falha.
+
+Esta atualização está disponível pelo código-fonte. O instalador publicado anteriormente continua sendo o da versão 0.1.4. As 41 gravações existentes foram preservadas; nenhuma voz foi gerada novamente. Perfis, chaves, contas e histórico do criador não acompanham o projeto.
+
 ## Novidades da versão 0.1.4
 
 - Reconhecimento local mais rápido em português e inglês, com Parakeet TDT v3 int8. Na máquina de desenvolvimento, a mesma frase curta passou de cerca de 10 segundos para 1,5 segundo no serviço já carregado. Isso mede transcrição; a demora e a precisão variam conforme a máquina, o microfone e o pedido.
@@ -43,7 +53,7 @@ Para atualizar o reconhecimento, execute o novo instalador com a opção de micr
 ## O que já vem pronto
 
 - Interface animada, símbolo circular neon, conversas e arquivos de entrega.
-- Núcleo laranja enquanto você fala e vermelho durante a reprodução da voz do Jarvis. O símbolo se expande e as ondas pulsam conforme o volume, acompanhando as pausas da fala; depois ele retorna à aparência de espera.
+- Núcleo azul enquanto você fala e laranja durante a reprodução da voz do Jarvis, seguindo a nova paleta. O símbolo se expande e as ondas pulsam conforme o volume, acompanhando as pausas da fala; depois ele retorna à aparência de espera.
 - As mesmas **41 gravações**: saudações, presença, agradecimentos, espera, consulta de agenda/e-mail/clima, conclusão, impedimento e falha. Nenhuma dessas frases precisa ser gerada novamente.
 - Interpretação dos pedidos e do contexto: não é necessário decorar comandos. Frases sociais simples usam atalhos rápidos; pedidos ambíguos passam pela inteligência antes de escolher a resposta.
 - Telegram privado, com áudio de entrada transcrito antes da resposta; confirmações reutilizam gravações e o resultado do trabalho é texto. O indicador acompanha o formato de entrada: gravando áudio ou digitando.

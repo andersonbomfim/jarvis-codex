@@ -5,7 +5,7 @@ export function isMorningBriefingRequest(text) {
   let value=String(text).normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim()
   value=value.replace(/^(?:ola|oi|bom dia|boa tarde|boa noite)\s+/, '').replace(/^jarvis\s+/, '')
     .replace(/\b(?:por favor|para mim|pra mim)\b/g,'').replace(/\s+/g,' ').trim()
-  return /^(?:(?:voce )?(?:pode |poderia )?(?:me )?(?:mostre|mostrar|leia|ler|reproduza|reproduzir|toque|tocar|abra|abrir|envie|enviar|mande|mandar|diga|quero ouvir|quero ver|qual e) )?(?:(?:o |meu |o meu ))?(?:briefing(?: matinal)?|brifing(?: matinal)?|resumo (?:do meu dia|do dia)|relatorio (?:de hoje|do dia))(?: (?:de hoje|hoje))*$/.test(value)
+  return /^(?:(?:voce )?(?:pode |poderia )?(?:me )?(?:mostre|mostrar|leia|ler|reproduza|reproduzir|toque|tocar|abra|abrir|envie|enviar|mande|mandar|diga|quero ouvir|quero ver|qual e) )?(?:(?:o |meu |o meu ))?(?:(?:br(?:i|ie|ea|ee)f{1,2}(?:i?n(?:g(?:ue?)?)?|im)|bri f(?:im|in|ing))(?: matinal| da manha)?|resumo (?:do meu dia|do dia)|relatorio (?:de hoje|do dia))(?: (?:de hoje|hoje))*$/.test(value)
 }
 
 /** Cached completion only. Never imply success for a failed or blocked result. */

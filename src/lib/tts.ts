@@ -651,7 +651,11 @@ export function createSpeaker(): Speaker {
         diag.started++
         diag.lastError = ''
       }
-      audio.onended = () => { clipCompleted = true; finish() }
+      audio.onended = () => {
+        if (done) return
+        clipCompleted = true
+        finish()
+      }
       audio.onerror = () => {
         // A decode or network failure on a blob we already hold is rare, but
         // silent when it happens: the sentence simply never plays and the queue
@@ -663,7 +667,14 @@ export function createSpeaker(): Speaker {
       // The one that matters for barge-in: cancel() pauses the element, and a
       // paused element never fires `ended`. Without this the promise never
       // settles and every await behind it hangs for the life of the page.
-      audio.onpause = finish
+      audio.onpause = () => {
+        if (done) return
+        // At a natural end Chromium can dispatch pause before ended. Set the
+        // result before resolving the queue, or the caller reports a failure
+        // in the interval between those two events after the full audio played.
+        if (audio.ended) clipCompleted = true
+        finish()
+      }
       const start = async () => {
         const sink = localStorage.getItem('jarvis.speaker')
         if (sink && typeof audio.setSinkId === 'function') await audio.setSinkId(sink)
@@ -784,7 +795,7 @@ async function fetchCloudAudio(text: string): Promise<string | null> {
     }
   }
 
-  // Usuário selected OpenSpeaker exclusively; an API failure must not switch voices.
+  // The user selected OpenSpeaker exclusively; an API failure must not switch voices.
   if (caps().speechEngine === 'openspeaker') return null
 
   if (env.elevenKey) {

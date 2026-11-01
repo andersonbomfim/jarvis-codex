@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Scene } from './scene/Scene'
 import { Hud } from './ui/Hud'
-import { Boot } from './ui/Boot'
 import { Console } from './ui/Console'
 import { audioEnabled, TEXT_ONLY } from './lib/sessions'
 import { Diagnostics } from './ui/Diagnostics'
@@ -61,7 +60,6 @@ const AWAIT_SPEECH_MS = 14000
 /** After an answer, how long the mic stays open for a follow-up before he
  *  drops back to standby. Long enough that you don't have to say the name
  *  again to continue a thought. */
-const FOLLOW_UP_MS = 11000
 
 /** crypto.randomUUID needs a secure context, which a LAN address over plain
  *  http is not. Not worth failing a whole turn over an id. */
@@ -345,10 +343,9 @@ export default function App() {
         music.duck(false)
         store.getState().setActiveTool(null)
         music.working(false)
-        // Stay open. Having to say his name again to add one more sentence is
-        // the difference between a conversation and a vending machine.
-        if (voice.current) listen(FOLLOW_UP_MS)
-        else store.getState().setPhase('dormant')
+        // Answers only to his name: once the reply is done he goes back to waiting for "Jarvis".
+        // (Saying just "Jarvis" first and the request after it still works.)
+        store.getState().setPhase('dormant')
       }
     }
   }
@@ -697,7 +694,7 @@ export default function App() {
     }
 
     // Allow the holographic assembly to resolve before starting voice capture.
-    await new Promise((r) => setTimeout(r, 2400))
+
     await warming
     store.getState().setConnected(connectedLabels())
     store.getState().setVoice(currentVoiceName())
@@ -746,7 +743,7 @@ export default function App() {
     const check = () => {
       const s = store.getState(), mic = microphoneStatus()
       const alive = voice.current?.live() ?? false
-      reportVoiceStatus({ ...mic, ...recognitionStatus(), uiRevision:'community-0.1.4-fast-voice', phase: s.phase, ready: s.voiceReady, recognizerLive: alive, level: micLevel(), desktop: hasDesktopWindow(), audioEnabled: audioEnabled(), assistantSpeaking:s.assistantSpeaking, outputLevel:s.outputLevel, playbackStarted: speechDiagnostics.started, playbackFailures: speechDiagnostics.failures, playbackError: speechDiagnostics.lastError })
+      reportVoiceStatus({ ...mic, ...recognitionStatus(), uiRevision:'community-0.1.5-capture-v3', phase: s.phase, ready: s.voiceReady, recognizerLive: alive, level: micLevel(), desktop: hasDesktopWindow(), audioEnabled: audioEnabled(), assistantSpeaking:s.assistantSpeaking, outputLevel:s.outputLevel, playbackStarted: speechDiagnostics.started, playbackFailures: speechDiagnostics.failures, playbackError: speechDiagnostics.lastError })
       if (!s.voiceReady || (mic.live && alive)) return
       // A stale flag must never disable the recovery button. Try once while
       // idle; a denied permission leaves a visible error and a clickable retry.
@@ -937,14 +934,11 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-
-
   return (
     <>
       <Scene />
       <Hud />
       <Console onSend={(text) => { silence(); interrupt(); void respond(text) }} onStart={() => void powerOn()} onStop={() => { turn.current++; interrupt(); goDormant() }} onTestVoice={() => void previewVoice()} onRead={(text) => void previewVoice(text)} onMute={() => silence()} />
-      <Boot />
       <Diagnostics />
     </>
   )

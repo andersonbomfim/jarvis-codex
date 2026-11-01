@@ -4,7 +4,15 @@ import {randomUUID} from 'node:crypto'
 export async function atomicJson(path,value){
   await mkdir(dirname(path),{recursive:true})
   const tmp=path+'.'+randomUUID()+'.tmp'
-  await writeFile(tmp,JSON.stringify(value,null,2));await rename(tmp,path)
+  await writeFile(tmp,JSON.stringify(value,null,2));await replaceStateFile(tmp,path)
+}
+export async function replaceStateFile(from,to,{move=rename,wait=ms=>new Promise(r=>setTimeout(r,ms))}={}){
+  for(let attempt=0;;attempt++){
+    try{return await move(from,to)}catch(error){
+      if(!['EPERM','EACCES','EBUSY'].includes(error.code)||attempt>=5)throw error
+      await wait(25*2**attempt)
+    }
+  }
 }
 export async function fileLock(path,work){
   await mkdir(dirname(path),{recursive:true})
